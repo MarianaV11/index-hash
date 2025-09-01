@@ -8,16 +8,16 @@ class Bucket:
 
         self.data: int = []
 
-        self.overflow = 1
+        self.overflow = 0
 
     def save_element(self, index, page):
         if len(self.data) >= self.size:
             raise ValueError(f"The current bucket is full!: {self.size}")
-        self.data.append({"index": index, "page": page})
+        self.data.append((index, page))
 
     def get_element(self, index) -> tuple | None:
         for data in self.data:
-            if data["index"] == index:
+            if data[0] == index:
                 return data
 
         logger.warning(

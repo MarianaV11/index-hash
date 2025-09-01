@@ -55,3 +55,23 @@ class Memory:
 
         except Exception as error:
             logger.error(f"ERROR: Trying to insert an element into a page: {error}")
+
+    def get_element(self, page_number, index):
+        page: Page = self.memory[page_number]
+        return page.get_element_in_page(index=index)
+
+    def table_scan(self, element):
+        for page in self.memory:
+            found = page.get_element_in_page(index=element)
+
+            if found:
+                logger.success(
+                    f"[table_scan] Element found: {found}, Page: {page.page_number}"
+                )
+                return found
+
+        logger.error(f"[table_scan] Element not found: {element}")
+        return None
+
+    def __repr__(self):
+        return repr(self.memory)

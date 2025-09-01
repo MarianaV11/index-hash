@@ -34,7 +34,9 @@ class BucketManager:
             bucket.save_element(index=index, page=page)
         else:
             self.collisions += 1
-            logger.warning(f"Colission Detected: Collisions={self.collisions}, Bucket: {bucket.bucket_instance}, Bucket Overflow: {bucket.overflow}")
+            logger.warning(
+                f"Colission Detected: Collisions={self.collisions}, Bucket: {bucket.bucket_instance}, Bucket Overflow: {bucket.overflow}"
+            )
 
             overflow_buckets = self.buckets[bucket_index][1:]
 
@@ -44,15 +46,19 @@ class BucketManager:
                     if len(overflow.data) < self.bucket_size:
                         space_found = True
                         overflow.save_element(index=index, page=page)
-                        logger.warning(f"Colission Detected: Element Saved in bucket overflow: {idx}")
+                        logger.warning(
+                            f"Colission Detected: Element Saved in bucket overflow: {idx}"
+                        )
 
             if not space_found:
                 new_bucket = Bucket(bucket_instance=bucket_index, size=self.bucket_size)
                 self.buckets[bucket_index].append(new_bucket)
 
                 new_bucket.save_element(index=index, page=page)
-                
-                logger.warning(f"Colission Detected: Element Saved in a new bucket: {bucket.overflow + 1}")
+
+                logger.warning(
+                    f"Colission Detected: Element Saved in a new bucket: {bucket.overflow + 1}"
+                )
                 bucket.overflow += 1
 
         logger.info(f"BUCKET REFERENCE: Bucket Index={bucket_index}")
@@ -67,7 +73,7 @@ class BucketManager:
 
             if data:
                 logger.success(
-                    f"Information about element founded: {data} - Bucket: {bucket_index}, Bucket Position: {idx}"
+                    f"[Bucket] Information about element founded: {data} - Bucket: {bucket_index}, Bucket Position: {idx}"
                 )
 
                 return data
@@ -79,7 +85,7 @@ class BucketManager:
         return None
 
     def hash(self, index) -> int:
-        number = word_to_number(word=index)
+        number = word_to_number(word=index) ** 97
         bucket = number % self.total_of_buckets
 
         return bucket
