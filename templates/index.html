@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Índice Hash Estático</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 2em;
+            background-color: #f4f4f9;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background-color: white;
+            padding: 2em;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-section,
+        .stats-section,
+        .actions-section {
+            border: 1px solid #ccc;
+            padding: 1.5em;
+            margin-bottom: 1em;
+            border-radius: 8px;
+        }
+
+        h1,
+        h2,
+        h3 {
+            color: #333;
+        }
+
+        .page-view {
+            display: flex;
+            justify-content: space-between;
+            gap: 1em;
+            border: 1px solid #ddd;
+            padding: 1em;
+            margin-top: 1em;
+            background-color: #fafafa;
+        }
+
+        .page-column {
+            flex: 1;
+        }
+
+        #first-page-list,
+        #last-page-list {
+            list-style-type: none;
+            padding: 10px;
+            border: 1px solid #e1e1e1;
+            max-height: 240px;
+            overflow-y: auto;
+        }
+
+        li {
+            background-color: #e9e9e9;
+            margin: 4px 0;
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        strong {
+            color: #0056b3;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .actions-container {
+            display: flex;
+            align-items: stretch;
+            gap: 1.5em;
+        }
+
+        .actions-container > form {
+            flex: 1;
+            display: flex;
+        }
+
+        .actions-container > form > button {
+            width: 100%;
+        }
+        
+        .search-form-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75em;
+        }
+
+        .search-buttons {
+            display: flex;
+            gap: 0.5em;
+        }
+
+        .search-buttons button {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #table-scan-btn {
+            background-color: #6c757d;
+        }
+
+        #search-btn {
+            padding: 10px 12px;
+        }
+
+        #search-results-container {
+            display: flex;
+            gap: 1em;
+            margin-top: 1.5em;
+        }
+
+        /* --- MUDANÇA APLICADA AQUI --- */
+        #comparison-result {
+            /* width: 100%; foi removido para corrigir o overflow */
+            margin-top: 1em;
+            padding: 0.75em;
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .result-box {
+            flex: 1;
+            padding: 1em;
+            background-color: #eef2f7;
+            border-radius: 5px;
+            min-height: 120px;
+        }
+
+        .result-box h4 {
+            margin-top: 0;
+        }
+
+        .spinner-container {
+            text-align: center;
+            padding: 3em;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        .spinner {
+            border: 8px solid #f3f3f3;
+            border-top: 8px solid #007bff;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1.5s linear infinite;
+            margin: auto;
+            margin-bottom: 1em;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Visualizador de Índice Hash Estático</h1>
+        <div id="config-section" class="form-section {% if stats %}hidden{% endif %}">
+            <h2>Configurações</h2>
+            <form id="config-form" method="POST">
+                <label for="pageSize">Tamanho da Página:</label>
+                <input type="number" id="pageSize" name="pageSize" value="50" required>
+                <br><br>
+                <button type="submit">Construir Índice</button>
+            </form>
+        </div>
+        <div id="loading-spinner" class="spinner-container hidden">
+            <div class="spinner"></div>
+            <p>Construindo índice, por favor aguarde...</p>
+        </div>
+
+        {% if stats %}
+        <div id="actions-section" class="actions-section">
+            <div class="actions-container">
+                <form action="/" method="GET">
+                    <button type="submit">Construir Novo Índice</button>
+                </form>
+
+                <form id="search-form" class="search-form-container">
+                    <input type="text" id="search-word" placeholder="Digite a palavra para buscar" required
+                        style="padding: 8px; font-size: 14px; border-radius: 5px; border: 1px solid #ccc; width: 100%; box-sizing: border-box;">
+                    <button id="search-btn" type="submit" style="width: 100%;">
+                        <i class="fas fa-search"></i>&nbsp; Pesquisar
+                    </button>
+                </form>
+            </div>
+            <div id="search-results-container" class="hidden">
+                <div id="index-search-result" class="result-box"></div>
+                <div id="scan-search-result" class="result-box"></div>
+            </div>
+            <div id="comparison-result" class="hidden"></div>
+        </div>
+
+        <div id="stats-section" class="stats-section">
+            <h2>Resultados e Estatísticas</h2>
+            <p><strong>Total de Páginas:</strong> {{ stats.total_pages }}</p>
+            <p><strong>Total de Buckets Iniciais:</strong> {{ stats.total_buckets }}</p>
+            <p><strong>Colisão:</strong> {{ stats.collisions }} ({{ stats.collision_rate }})</p>
+            <p><strong>Overflow:</strong> {{ stats.overflows }} ({{ stats.overflow_rate }})</p>
+            <p><strong>Total Final de Buckets:</strong> {{ stats.final_total_buckets }}</p>
+        </div>
+
+        <div class="page-view">
+            <div class="page-column">
+                <h3>Primeira Página</h3>
+                <ul id="first-page-list">
+                    {% for item in stats.first_page_content %}<li>{{ item }}</li>{% endfor %}
+                </ul>
+            </div>
+            <div class="page-column">
+                <h3>Última Página</h3>
+                <ul id="last-page-list">
+                    {% for item in stats.last_page_content %}<li>{{ item }}</li>{% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                if (document.getElementById('actions-section')) {
+                    const searchForm = document.getElementById('search-form');
+                    const searchWordInput = document.getElementById('search-word');
+                    const resultsContainer = document.getElementById('search-results-container');
+                    const indexResultDiv = document.getElementById('index-search-result');
+                    const scanResultDiv = document.getElementById('scan-search-result');
+                    const comparisonResultDiv = document.getElementById('comparison-result');
+
+                    searchForm.addEventListener('submit', async function (event) {
+                        event.preventDefault();
+
+                        const word = searchWordInput.value.trim();
+                        if (!word) return;
+
+                        resultsContainer.classList.remove('hidden');
+                        comparisonResultDiv.classList.add('hidden');
+                        indexResultDiv.innerHTML = '<h4>Busca por Índice</h4>Buscando...';
+                        scanResultDiv.innerHTML = '<h4>Table Scan</h4>Buscando...';
+
+                        const response = await fetch(`/perform_search/${word}`);
+                        const data = await response.json();
+
+                        const indexData = data.index_search;
+                        if (indexData.found) {
+                            indexResultDiv.innerHTML = `<h4>Busca por Índice</h4><strong>Palavra encontrada!</strong><br>Página: ${indexData.page}<br>Custo (acessos a buckets): ${indexData.cost}<br>Tempo: ${indexData.time_str}`;
+                        } else {
+                            indexResultDiv.innerHTML = `<h4>Busca por Índice</h4><strong>Palavra não encontrada.</strong><br>Custo (acessos a buckets): ${indexData.cost}<br>Tempo: ${indexData.time_str}`;
+                        }
+
+                        const scanData = data.table_scan;
+                        if (scanData.found) {
+                            scanResultDiv.innerHTML = `<h4>Table Scan</h4><strong>Palavra encontrada!</strong><br>Página: ${scanData.page}<br>Custo (páginas lidas): ${scanData.cost}<br>Tempo: ${scanData.time_str}`;
+                        } else {
+                            scanResultDiv.innerHTML = `<h4>Table Scan</h4><strong>Palavra não encontrada.</strong><br>Custo (páginas lidas): ${scanData.cost}<br>Tempo: ${scanData.time_str}`;
+                        }
+                        
+                        if (indexData.time > 0 && scanData.time > 0) {
+                            const factor = (scanData.time / indexData.time).toFixed(1);
+                            comparisonResultDiv.innerHTML = `O <strong>Índice Hash</strong> foi <strong>${factor}x</strong> mais rápido que o <strong>Table Scan</strong> para esta busca.`;
+                            comparisonResultDiv.classList.remove('hidden');
+                        }
+                    });
+                }
+            });
+        </script>
+        {% endif %}
+    </div>
+
+    <script>
+        const configForm = document.getElementById('config-form');
+        const configSection = document.getElementById('config-section');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        configForm.addEventListener('submit', function () {
+            configSection.classList.add('hidden');
+            loadingSpinner.classList.remove('hidden');
+        });
+    </script>
+</body>
+
+</html>
