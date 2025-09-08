@@ -46,9 +46,9 @@ class Memory:
                 page = self.memory[self.current_page]
 
             page.insert_element(element=element)
-            logger.info(
-                f"ELEMENT INSERTED: Page={self.current_page}, Position in Page={self.position_in_page}, Element={element}"
-            )
+            # logger.info(
+            #     f"ELEMENT INSERTED: Page={self.current_page}, Position in Page={self.position_in_page}, Element={element}"
+            # )
 
             self.position_in_page += 1
             return self.current_page, self.position_in_page - 1
@@ -61,17 +61,19 @@ class Memory:
         return page.get_element_in_page(index=index)
 
     def table_scan(self, element):
+        pages_read = 0
         for page in self.memory:
+            pages_read += 1
             found = page.get_element_in_page(index=element)
 
             if found:
                 logger.success(
                     f"[table_scan] Element found: {found}, Page: {page.page_number}"
                 )
-                return found
+                return {"found": True, "page": page.page_number, "cost": pages_read}
 
         logger.error(f"[table_scan] Element not found: {element}")
-        return None
+        return {"found": False, "page": None, "cost": pages_read}
 
     def __repr__(self):
         return repr(self.memory)
